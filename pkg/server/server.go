@@ -2,33 +2,18 @@ package server
 
 import (
 	"fmt"
-	"log"
 	"net/http"
-	"os"
-	"strconv"
 )
 
-type Config struct {
-	WebDir string
-	Port   int
+func NewMux(webDir string) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.Dir(webDir)))
+	return mux
 }
 
-func Run() error {
-	cfg := Config{
-		WebDir: "./web",
-		Port:   7540,
-	}
+func Run(addr, webDir string) error {
+	handler := NewMux(webDir)
 
-	if s := os.Getenv("TODO_PORT"); s != "" {
-		if p, err := strconv.Atoi(s); err == nil && p > 0 {
-			cfg.Port = p
-		}
-	}
-
-	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir(cfg.WebDir)))
-
-	addr := fmt.Sprintf(":%d", cfg.Port)
-	log.Printf("listening on %s", addr)
-	return http.ListenAndServe(addr, mux)
+	fmt.Println("server on air...")
+	return http.ListenAndServe(addr, handler)
 }

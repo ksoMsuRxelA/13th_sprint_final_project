@@ -7,5 +7,10 @@ import (
 )
 
 func main() {
-	log.Fatal(server.Run())
+	addr := ":7540"
+	webDir := "./web"
+
+	if err := server.Run(addr, webDir); err != nil {
+		log.Fatal(err)
+	}
 }
