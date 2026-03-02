@@ -1,34 +1,43 @@
-package api
+package nextdate
 
 import "strconv"
 
-type set map[string]struct{}
+type setInt map[int]struct{}
 
-func (s set) In(key string) bool {
+func (s setInt) In(key int) bool {
 	if _, ok := s[key]; ok {
 		return true
 	}
 	return false
 }
 
-const layout = "20060102"
+type setStr map[string]struct{}
+
+func (s setStr) In(key string) bool {
+	if _, ok := s[key]; ok {
+		return true
+	}
+	return false
+}
+
+const Layout = "20060102"
 
 const daysLimit = 400
 
-var lettersSet = set{
+var lettersSet = setStr{
 	"y": struct{}{},
 	"d": struct{}{},
 	"w": struct{}{},
 	"m": struct{}{},
 }
 
-var weekdaysSet set
-var monthsSet set
-var daysSet set
+var weekdaysSet setStr
+var monthsSet setInt
+var daysSet setInt
 var weekdaysMap map[string]int
 
 func init() {
-	weekdaysSet, monthsSet, daysSet = make(set), make(set), make(set)
+	weekdaysSet, monthsSet, daysSet = make(setStr), make(setInt), make(setInt)
 	weekdaysMap = make(map[string]int)
 
 	for i := 1; i <= 7; i++ {
@@ -36,14 +45,14 @@ func init() {
 	}
 
 	for i := 1; i <= 12; i++ {
-		monthsSet[strconv.Itoa(i)] = struct{}{}
+		monthsSet[i] = struct{}{}
 	}
 
 	for i := -2; i <= 31; i++ {
 		if i == 0 {
 			continue
 		}
-		daysSet[strconv.Itoa(i)] = struct{}{}
+		daysSet[i] = struct{}{}
 	}
 
 	for i := 1; i <= 7; i++ {

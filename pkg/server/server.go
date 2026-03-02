@@ -3,17 +3,16 @@ package server
 import (
 	"fmt"
 	"net/http"
+
+	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/api"
 )
 
-func NewMux(webDir string) http.Handler {
-	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir(webDir)))
-	return mux
-}
-
 func Run(addr, webDir string) error {
-	handler := NewMux(webDir)
+	mux := http.NewServeMux()
+
+	api.Init(mux)
+	mux.Handle("/", http.FileServer(http.Dir(webDir)))
 
 	fmt.Println("server on air...")
-	return http.ListenAndServe(addr, handler)
+	return http.ListenAndServe(addr, mux)
 }

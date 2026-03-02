@@ -1,4 +1,4 @@
-package api
+package nextdate
 
 import (
 	"fmt"
@@ -53,52 +53,69 @@ func validateRule(rule string) error {
 		}
 	case "w":
 		if len(parts) != 2 {
-			return fmt.Errorf("invalid repeat rule: excessive or insufficient data after \"w\". got: %q\n", data)
+			return fmt.Errorf("invalid rule: exessive or insufficient data after \"w\". got: %q", data)
 		}
 
 		wdaysStr := strings.Split(parts[1], ",")
 
+		seen := make(setInt, len(wdaysStr))
 		for _, wdayStr := range wdaysStr {
-			if !weekdaysSet.In(wdayStr) {
-				return fmt.Errorf("invalid repeat rule: unsupported weekday number. got: %q\n", wdayStr)
-			}
+			wdayStr = strings.TrimSpace(wdayStr)
 
-			if count := strings.Count(parts[1], wdayStr); count > 1 { // cuz single-digit values
-				return fmt.Errorf("invalid repeat rule: duplicated weekday spotted. got: %q\n", parts[1])
+			n, err := strconv.Atoi(wdayStr)
+			if err != nil {
+				return fmt.Errorf("invalid rule: unsupported weekday number. got: %q", wdayStr)
 			}
+			if n < 1 || n > 7 {
+				return fmt.Errorf("invalid rule: unsupported weekday number. got: %q", wdayStr)
+			}
+			if seen.In(n) {
+				return fmt.Errorf("invalid rule: duplicated weekday spotted. got: %q", parts[1])
+			}
+			seen[n] = struct{}{}
 		}
 	case "m":
 		if len(parts) < 2 || len(parts) > 3 {
-			return fmt.Errorf("invalid repeat rule: excessive or insufficient data after \"m\". got: %q\n", data)
+			return fmt.Errorf("invalid rule: exessive or insufficient data after \"m\". got: %q", data)
 		}
 
 		daysStr := strings.Split(parts[1], ",")
 
-		seenDays := make(set, len(daysStr))
+		seenDays := make(setInt, len(daysStr))
 		for _, dayStr := range daysStr {
-			if !daysSet.In(dayStr) {
-				return fmt.Errorf("invalid repeat rule: unsupported day number. got: %q\n", dayStr)
-			}
+			dayStr = strings.TrimSpace(dayStr)
 
-			if seenDays.In(dayStr) {
-				return fmt.Errorf("invalid repeat rule: duplicated day spotted. got: %q\n", parts[1])
+			d, err := strconv.Atoi(dayStr)
+			if err != nil {
+				return fmt.Errorf("invalid rule: unsupported day number. got: %q", dayStr)
 			}
-			seenDays[dayStr] = struct{}{}
+			if !daysSet.In(d) {
+				return fmt.Errorf("invalid rule: unsupported day number. got: %q", dayStr)
+			}
+			if seenDays.In(d) {
+				return fmt.Errorf("invalid rule: duplicated day spotted. got: %q", parts[1])
+			}
+			seenDays[d] = struct{}{}
 		}
 
 		if len(parts) == 3 {
 			monthsStr := strings.Split(parts[2], ",")
-			seenMonths := make(set, len(monthsStr))
 
+			seenMonths := make(setInt, len(monthsStr))
 			for _, monthStr := range monthsStr {
-				if !monthsSet.In(monthStr) {
-					return fmt.Errorf("invalid repeat rule: unsupported month number. got: %q\n", monthStr)
-				}
+				monthStr = strings.TrimSpace(monthStr)
 
-				if seenMonths.In(monthStr) {
-					return fmt.Errorf("invalid repeat rule: duplicated month spotted. got: %q\n", parts[2])
+				m, err := strconv.Atoi(monthStr)
+				if err != nil {
+					return fmt.Errorf("invalid rule: unsupported month number. got: %q", monthStr)
 				}
-				seenMonths[monthStr] = struct{}{}
+				if !monthsSet.In(m) {
+					return fmt.Errorf("invalid rule: unsupported month number. got: %q", monthStr)
+				}
+				if seenMonths.In(m) {
+					return fmt.Errorf("invalid rule: duplicated month spotted. got: %q", parts[2])
+				}
+				seenMonths[m] = struct{}{}
 			}
 		}
 	}
@@ -119,7 +136,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		return "", err
 	}
 
-	date, err := time.Parse(layout, dstart)
+	date, err := time.Parse(Layout, dstart)
 	if err != nil {
 		return "", fmt.Errorf("can't parse dstart string into time.Time: %v\n", err)
 	}
@@ -128,18 +145,20 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 
 	switch parts[0] {
 	case "y":
+		date = date.AddDate(1, 0, 0)
 		for !afterNow(date, now) {
 			date = date.AddDate(1, 0, 0)
 		}
 	case "d":
 		N, _ := strconv.Atoi(parts[1]) // cuz validateRule() is passed
 
+		date = date.AddDate(0, 0, N)
 		for !afterNow(date, now) {
 			date = date.AddDate(0, 0, N)
 		}
 	case "w":
 		wdaysStr := strings.Split(parts[1], ",")
-		wdaysStrSet := make(set, len(wdaysStr))
+		wdaysStrSet := make(setStr, len(wdaysStr))
 
 		for _, wdayStr := range wdaysStr {
 			wdaysStrSet[wdayStr] = struct{}{}
@@ -225,7 +244,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 			}
 
 			if afterNow(date, now) && allowed {
-				return date.Format(layout), nil
+				return date.Format(Layout), nil
 			}
 
 			date = date.AddDate(0, 0, 1)
@@ -234,5 +253,5 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		return "", fmt.Errorf("cannot find next date for rule %q", repeat)
 	}
 
-	return date.Format(layout), nil
+	return date.Format(Layout), nil
 }
