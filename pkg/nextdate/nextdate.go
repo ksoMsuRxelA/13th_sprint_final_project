@@ -170,50 +170,38 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 			wday = normalizeWday(date)
 		}
 	case "m":
-		allowedDays := make([]bool, 32)
-		allowedMonths := make([]bool, 13)
-
-		for i := 1; i <= 12; i++ {
-			allowedMonths[i] = true
-		}
-
 		dayTokens := strings.Split(parts[1], ",")
+		allowedDays := make(setInt, len(dayTokens))
+		hasMinus1, hasMinus2 := false, false
+
 		for _, tok := range dayTokens {
 			tok = strings.TrimSpace(tok)
-			switch tok {
-			case "-1", "-2":
-			default:
-				d, err := strconv.Atoi(tok)
-				if err != nil || d < 1 || d > 31 {
-					return "", fmt.Errorf("bad month day: %q", tok)
-				}
-				allowedDays[d] = true
+			d, err := strconv.Atoi(tok)
+			if err != nil {
+				return "", fmt.Errorf("bad month day: %q", tok)
 			}
-		}
 
-		hasMinus1, hasMinus2 := false, false
-		for _, tok := range dayTokens {
-			switch strings.TrimSpace(tok) {
-			case "-1":
+			if d == -1 {
 				hasMinus1 = true
-			case "-2":
+			} else if d == -2 {
 				hasMinus2 = true
+			} else if d < 1 || d > 31 {
+				return "", fmt.Errorf("bad month day: %q", tok)
 			}
+			allowedDays[d] = struct{}{}
 		}
 
+		allowedMonths := make(setInt)
 		if len(parts) == 3 {
-			for i := 1; i <= 12; i++ {
-				allowedMonths[i] = false
-			}
-
 			monthTokens := strings.Split(parts[2], ",")
+			allowedMonths = make(setInt, len(monthTokens))
 			for _, tok := range monthTokens {
 				tok = strings.TrimSpace(tok)
 				m, err := strconv.Atoi(tok)
 				if err != nil || m < 1 || m > 12 {
 					return "", fmt.Errorf("bad month: %q", tok)
 				}
-				allowedMonths[m] = true
+				allowedMonths[m] = struct{}{}
 			}
 		}
 
@@ -222,28 +210,36 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 			return time.Date(y, m+1, 0, 0, 0, 0, 0, t.Location()).Day()
 		}
 
+		date = date.AddDate(0, 0, 1)
+
 		limit := 366 * 8
-		for range limit {
-			day := date.Day()
+		for i := 0; i < limit; i++ {
+			if !afterNow(date, now) {
+				date = date.AddDate(0, 0, 1)
+				continue
+			}
+
 			month := int(date.Month())
+			if len(parts) == 3 && !allowedMonths.In(month) {
+				date = date.AddDate(0, 0, 1)
+				continue
+			}
 
-			allowed := false
-			if allowedMonths[month] {
-				if day >= 1 && day <= 31 && allowedDays[day] {
-					allowed = true
-				}
+			day := date.Day()
+			ok := false
 
-				if !allowed && (hasMinus1 || hasMinus2) {
-					ld := lastDayOfMonth(date)
-					if hasMinus1 && day == ld {
-						allowed = true
-					} else if hasMinus2 && day == ld-1 {
-						allowed = true
-					}
+			if allowedDays.In(day) {
+				ok = true
+			} else if hasMinus1 || hasMinus2 {
+				ld := lastDayOfMonth(date)
+				if hasMinus1 && day == ld {
+					ok = true
+				} else if hasMinus2 && day == ld-1 {
+					ok = true
 				}
 			}
 
-			if afterNow(date, now) && allowed {
+			if ok {
 				return date.Format(Layout), nil
 			}
 
