@@ -5,9 +5,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/db"
 )
 
-func afterNow(date, now time.Time) bool {
+func AfterNow(date, now time.Time) bool {
 	date = date.In(now.Location()) // in order to the same timezone
 
 	y1, m1, d1 := date.Date()
@@ -22,7 +24,7 @@ func afterNow(date, now time.Time) bool {
 	return d1 > d2
 }
 
-func validateRule(rule string) error {
+func ValidateRule(rule string) error {
 	if rule == "" {
 		return fmt.Errorf("invalid repeat rule: empty rule spotted.\n")
 	}
@@ -132,11 +134,11 @@ func normalizeWday(date time.Time) string {
 }
 
 func NextDate(now time.Time, dstart, repeat string) (string, error) {
-	if err := validateRule(repeat); err != nil {
+	if err := ValidateRule(repeat); err != nil {
 		return "", err
 	}
 
-	date, err := time.Parse(Layout, dstart)
+	date, err := time.Parse(db.Layout, dstart)
 	if err != nil {
 		return "", fmt.Errorf("can't parse dstart string into time.Time: %v\n", err)
 	}
@@ -146,14 +148,14 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 	switch parts[0] {
 	case "y":
 		date = date.AddDate(1, 0, 0)
-		for !afterNow(date, now) {
+		for !AfterNow(date, now) {
 			date = date.AddDate(1, 0, 0)
 		}
 	case "d":
 		N, _ := strconv.Atoi(parts[1]) // cuz validateRule() is passed
 
 		date = date.AddDate(0, 0, N)
-		for !afterNow(date, now) {
+		for !AfterNow(date, now) {
 			date = date.AddDate(0, 0, N)
 		}
 	case "w":
@@ -165,7 +167,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		}
 
 		wday := normalizeWday(date)
-		for !afterNow(date, now) || !wdaysStrSet.In(wday) {
+		for !AfterNow(date, now) || !wdaysStrSet.In(wday) {
 			date = date.AddDate(0, 0, 1)
 			wday = normalizeWday(date)
 		}
@@ -214,7 +216,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 
 		limit := 366 * 8
 		for i := 0; i < limit; i++ {
-			if !afterNow(date, now) {
+			if !AfterNow(date, now) {
 				date = date.AddDate(0, 0, 1)
 				continue
 			}
@@ -240,7 +242,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 			}
 
 			if ok {
-				return date.Format(Layout), nil
+				return date.Format(db.Layout), nil
 			}
 
 			date = date.AddDate(0, 0, 1)
@@ -249,5 +251,5 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		return "", fmt.Errorf("cannot find next date for rule %q", repeat)
 	}
 
-	return date.Format(Layout), nil
+	return date.Format(db.Layout), nil
 }

@@ -20,8 +20,6 @@ func (s setStr) In(key string) bool {
 	return false
 }
 
-const Layout = "20060102"
-
 const daysLimit = 400
 
 var lettersSet = setStr{

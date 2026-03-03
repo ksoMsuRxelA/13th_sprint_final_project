@@ -4,11 +4,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/db"
 	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/nextdate"
 )
 
-func nextDayHandler(w http.ResponseWriter, q *http.Request) {
-	if q.Method != http.MethodGet {
+func nextDayHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
 		http.Error(w, "unsupported method", http.StatusMethodNotAllowed)
 		return
 	}
@@ -16,19 +17,19 @@ func nextDayHandler(w http.ResponseWriter, q *http.Request) {
 	var now time.Time
 	var err error
 
-	nowStr := q.FormValue("now")
+	nowStr := r.FormValue("now")
 	if nowStr == "" {
 		now = time.Now()
 	} else {
-		now, err = time.Parse(nextdate.Layout, nowStr)
+		now, err = time.Parse(db.Layout, nowStr)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	}
 
-	dstart := q.FormValue("date")
-	repeat := q.FormValue("repeat")
+	dstart := r.FormValue("date")
+	repeat := r.FormValue("repeat")
 
 	nextDate, err := nextdate.NextDate(now, dstart, repeat)
 	if err != nil {
@@ -38,4 +39,11 @@ func nextDayHandler(w http.ResponseWriter, q *http.Request) {
 
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Write([]byte(nextDate))
+}
+
+func taskHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodPost:
+		addTaskHandler(w, r)
+	}
 }
