@@ -21,6 +21,7 @@ func (s setStr) In(key string) bool {
 }
 
 const daysLimit = 400
+const Layout = "20060102"
 
 var lettersSet = setStr{
 	"y": struct{}{},

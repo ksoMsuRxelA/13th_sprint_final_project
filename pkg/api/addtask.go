@@ -11,14 +11,19 @@ import (
 	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/nextdate"
 )
 
-func checkDate(task *db.Task) error {
+func badRequestWriter(w http.ResponseWriter, errMsg string) {
+	w.WriteHeader(http.StatusBadRequest)
+	writeJson(w, map[string]string{"error": errMsg})
+}
+
+func CheckDate(task *db.Task) error {
 	now := time.Now()
 
 	if strings.TrimSpace(task.Date) == "" {
-		task.Date = now.Format(db.Layout)
+		task.Date = now.Format(nextdate.Layout)
 	}
 
-	t, err := time.Parse(db.Layout, task.Date)
+	t, err := time.Parse(nextdate.Layout, task.Date)
 	if err != nil {
 		return err
 	}
@@ -33,7 +38,7 @@ func checkDate(task *db.Task) error {
 
 	if nextdate.AfterNow(now, t) {
 		if strings.TrimSpace(task.Repeat) == "" {
-			task.Date = now.Format(db.Layout)
+			task.Date = now.Format(nextdate.Layout)
 		} else {
 			task.Date = next
 		}
@@ -47,29 +52,24 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	var task db.Task
 
-	badRequstWorker := func(errMsg string) {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": errMsg})
-	}
-
 	var buf bytes.Buffer
 	if _, err := buf.ReadFrom(r.Body); err != nil {
-		badRequstWorker(err.Error())
+		badRequestWriter(w, err.Error())
 		return
 	}
 
 	if err := json.Unmarshal(buf.Bytes(), &task); err != nil {
-		badRequstWorker(err.Error())
+		badRequestWriter(w, err.Error())
 		return
 	}
 
 	if strings.TrimSpace(task.Title) == "" {
-		badRequstWorker("empty task title was provided")
+		badRequestWriter(w, "empty task title was provided")
 		return
 	}
 
-	if err := checkDate(&task); err != nil {
-		badRequstWorker(err.Error())
+	if err := CheckDate(&task); err != nil {
+		badRequestWriter(w, err.Error())
 		return
 	}
 
@@ -80,7 +80,7 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 		Repeat:  task.Repeat,
 	})
 	if err != nil {
-		badRequstWorker(err.Error())
+		badRequestWriter(w, err.Error())
 		return
 	}
 

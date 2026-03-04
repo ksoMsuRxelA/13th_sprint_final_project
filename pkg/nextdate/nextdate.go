@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/db"
 )
 
 func AfterNow(date, now time.Time) bool {
@@ -138,7 +136,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		return "", err
 	}
 
-	date, err := time.Parse(db.Layout, dstart)
+	date, err := time.Parse(Layout, dstart)
 	if err != nil {
 		return "", fmt.Errorf("can't parse dstart string into time.Time: %v\n", err)
 	}
@@ -242,7 +240,7 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 			}
 
 			if ok {
-				return date.Format(db.Layout), nil
+				return date.Format(Layout), nil
 			}
 
 			date = date.AddDate(0, 0, 1)
@@ -251,5 +249,5 @@ func NextDate(now time.Time, dstart, repeat string) (string, error) {
 		return "", fmt.Errorf("cannot find next date for rule %q", repeat)
 	}
 
-	return date.Format(db.Layout), nil
+	return date.Format(Layout), nil
 }

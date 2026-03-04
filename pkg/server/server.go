@@ -5,9 +5,11 @@ import (
 	"net/http"
 
 	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/api"
+	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/db"
 )
 
 func Run(addr, webDir string) error {
+	defer db.DB.Close()
 	mux := http.NewServeMux()
 
 	api.Init(mux)

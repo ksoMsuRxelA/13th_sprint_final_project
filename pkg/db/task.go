@@ -2,11 +2,18 @@ package db
 
 import (
 	"database/sql"
+	"errors"
+	"strconv"
 	"time"
+
+	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/nextdate"
 )
 
-const Layout = "20060102"
 const max_volume = 25
+
+var (
+	ErrInvalidId = errors.New("invalid id was provided")
+)
 
 type Task struct {
 	ID      string `json:"id"`
@@ -34,7 +41,7 @@ func AddTask(task *Task) (int64, error) {
 
 func Tasks(search string) ([]*Task, error) {
 	tasks := make([]*Task, 0)
-	today := time.Now().Format(Layout)
+	today := time.Now().Format(nextdate.Layout)
 
 	var rows *sql.Rows
 	var err error
@@ -65,7 +72,7 @@ func Tasks(search string) ([]*Task, error) {
 				return nil, err
 			}
 		} else {
-			searchDate := t.Format(Layout) // "20060102"
+			searchDate := t.Format(nextdate.Layout) // "20060102"
 			rows, err = DB.Query(`SELECT id, date, title, comment, repeat
             FROM scheduler
             WHERE date = :search_date
@@ -94,4 +101,50 @@ func Tasks(search string) ([]*Task, error) {
 	}
 
 	return tasks, nil
+}
+
+func GetTask(id string) (*Task, error) {
+	idInt, err := strconv.Atoi(id)
+	if err != nil {
+		return nil, err
+	}
+
+	task := Task{}
+
+	err = DB.QueryRow(`SELECT id, date, title, comment, repeat
+	FROM scheduler
+	WHERE id = :id`,
+		sql.Named("id", idInt)).Scan(&task.ID, &task.Date, &task.Title, &task.Comment, &task.Repeat)
+	if err != nil {
+		return nil, err
+	}
+
+	return &task, nil
+}
+
+func UpdateTask(task *Task) error {
+	res, err := DB.Exec(`UPDATE scheduler SET
+		date = :date,
+		title = :title,
+		comment = :comment,
+		repeat = :repeat
+	WHERE id = :id`,
+		sql.Named("date", task.Date),
+		sql.Named("title", task.Title),
+		sql.Named("comment", task.Comment),
+		sql.Named("repeat", task.Repeat),
+		sql.Named("id", task.ID),
+	)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrInvalidId
+	}
+	return nil
 }
