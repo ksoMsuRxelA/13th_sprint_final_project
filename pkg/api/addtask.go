@@ -11,18 +11,6 @@ import (
 	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/nextdate"
 )
 
-func writeJson(w http.ResponseWriter, data any) {
-
-	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-
-	b, err := json.Marshal(data)
-	if err != nil {
-		_, _ = w.Write([]byte(`{"error":"internal error"}`))
-		return
-	}
-	_, _ = w.Write(b)
-}
-
 func checkDate(task *db.Task) error {
 	now := time.Now()
 
@@ -59,28 +47,29 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	var task db.Task
 
+	badRequstWorker := func(errMsg string) {
+		w.WriteHeader(http.StatusBadRequest)
+		writeJson(w, map[string]string{"error": errMsg})
+	}
+
 	var buf bytes.Buffer
 	if _, err := buf.ReadFrom(r.Body); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": err.Error()})
+		badRequstWorker(err.Error())
 		return
 	}
 
 	if err := json.Unmarshal(buf.Bytes(), &task); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": err.Error()})
+		badRequstWorker(err.Error())
 		return
 	}
 
 	if strings.TrimSpace(task.Title) == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": "empty task title was provided"})
+		badRequstWorker("empty task title was provided")
 		return
 	}
 
 	if err := checkDate(&task); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": err.Error()})
+		badRequstWorker(err.Error())
 		return
 	}
 
@@ -91,8 +80,7 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 		Repeat:  task.Repeat,
 	})
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		writeJson(w, map[string]string{"error": err.Error()})
+		badRequstWorker(err.Error())
 		return
 	}
 

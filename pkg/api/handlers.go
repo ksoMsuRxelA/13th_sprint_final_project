@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/ksoMsuRxelA/12th_sprint_final_project/pkg/db"
@@ -46,4 +47,20 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		addTaskHandler(w, r)
 	}
+}
+
+func tasksHandler(w http.ResponseWriter, r *http.Request) {
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
+
+	tasks, err := db.Tasks(search)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		writeJson(w, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if tasks == nil {
+		tasks = make([]*db.Task, 0)
+	}
+	writeJson(w, map[string][]*db.Task{"tasks": tasks})
 }
