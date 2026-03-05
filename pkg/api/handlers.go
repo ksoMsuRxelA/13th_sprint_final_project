@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -50,6 +51,8 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 		getTaskHandler(w, r)
 	case http.MethodPut:
 		updateTaskHandler(w, r)
+	case http.MethodDelete:
+		deleteTaskHandler(w, r)
 	}
 }
 
@@ -67,4 +70,49 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 		tasks = make([]*db.Task, 0)
 	}
 	writeJson(w, map[string][]*db.Task{"tasks": tasks})
+}
+
+func taskCheckHandler(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+
+	task, err := db.GetTask(id)
+	if err != nil {
+		badRequestWriter(w, err.Error())
+		return
+	}
+
+	if strings.TrimSpace(task.Repeat) == "" {
+		err := db.DeleteTask(id)
+		if err != nil {
+			if errors.Is(err, db.ErrInvalidId) {
+				badRequestWriter(w, err.Error())
+				return
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			writeJson(w, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJson(w, map[string]any{})
+		return
+	}
+
+	nextDate, err := nextdate.NextDate(time.Now(), task.Date, task.Repeat)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		writeJson(w, map[string]string{"error": err.Error()})
+		return
+	}
+
+	err = db.UpdateDate(nextDate, id)
+	if err != nil {
+		if errors.Is(err, db.ErrInvalidId) {
+			badRequestWriter(w, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+		writeJson(w, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJson(w, map[string]any{})
 }

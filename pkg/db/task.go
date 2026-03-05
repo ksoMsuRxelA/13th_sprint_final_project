@@ -148,3 +148,39 @@ func UpdateTask(task *Task) error {
 	}
 	return nil
 }
+
+func DeleteTask(id string) error {
+	idInt, err := strconv.Atoi(id)
+	if err != nil {
+		return ErrInvalidId
+	}
+
+	_, err = DB.Exec(`DELETE FROM scheduler WHERE id = :id`,
+		sql.Named("id", idInt),
+	)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func UpdateDate(next, id string) error {
+	res, err := DB.Exec(`UPDATE scheduler SET
+		date = :date
+	WHERE id = :id`,
+		sql.Named("date", next),
+		sql.Named("id", id),
+	)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrInvalidId
+	}
+	return nil
+}
